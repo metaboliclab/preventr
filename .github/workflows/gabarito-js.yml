@@ -1,0 +1,31 @@
+# Copiar para .github/workflows/ num ramo "gabarito-js" do fork do preventr, com os tres .R em gabarito-js/.
+name: gabarito-js
+on:
+  push:
+    branches: [gabarito-js]
+permissions:
+  contents: read
+jobs:
+  gabarito:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgload, any::jsonlite, any::testthat, any::R6
+      - name: Gerar coeficientes, gabarito e contas dos testes
+        env:
+          PREVENTR_COMMIT: 31e742cdd569eff26d65acfd9b136057633123da
+        run: |
+          mkdir -p saida
+          Rscript gabarito-js/prevent-extrair.R . saida/prevent-coef.json
+          Rscript gabarito-js/prevent-gabarito.R . saida/prevent-gabarito.json
+          Rscript gabarito-js/prevent-upstream.R . saida/prevent-upstream.json
+          sha256sum R/sysdata.rda saida/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gabarito-js
+          path: saida/
